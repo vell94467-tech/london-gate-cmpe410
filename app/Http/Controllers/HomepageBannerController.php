@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Accounting\Access;
+use App\Http\Requests\MoveBannerRequest;
 use App\Http\Requests\SaveBannerRequest;
 use App\Models\HomepageBanner;
 use Illuminate\Http\Request;
@@ -75,10 +76,9 @@ class HomepageBannerController extends Controller
         return back()->with('success', 'Banner photo updated.');
     }
 
-    public function move(Request $request, HomepageBanner $banner)
+    public function move(MoveBannerRequest $request, HomepageBanner $banner)
     {
-        Access::check($request->user(), 'settings');
-        $direction = $request->validate(['direction' => 'required|in:up,down'])['direction'];
+        $direction = $request->validated('direction');
         DB::transaction(function () use ($banner, $direction) {
             $ids = HomepageBanner::orderBy('sort_order')->orderBy('id')->lockForUpdate()->pluck('id')->all();
             $from = array_search($banner->id, $ids, true);

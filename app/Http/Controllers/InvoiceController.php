@@ -3,19 +3,22 @@ namespace App\Http\Controllers;
 
 use App\Services\InvoiceAmounts;
 use App\Services\InvoiceData;
+use App\Http\Requests\SaveLegacyInvoiceRequest;
+use App\Http\Requests\RecordLegacyInvoicePaymentRequest;
+use App\Http\Requests\ChangeLegacyInvoiceStateRequest;
+use App\Http\Requests\FilterLegacyInvoicesRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class InvoiceController extends Controller
 {
-    public function index(Request $request, InvoiceData $data)
+    public function index(FilterLegacyInvoicesRequest $request, InvoiceData $data)
     {
-        $filters = $request->validate(['search'=>'nullable|string|max:100','status'=>['nullable',Rule::in(['draft','unpaid','partial','paid','cancelled','overdue'])],'currency'=>['nullable',Rule::in(['USD','IQD'])]]);
+        $filters = $request->validated();
         $query = $data->query();
         if ($search = $filters['search'] ?? null) $query->where(fn($q) => $q->where('i.invoice_number','like','%'.$search.'%')->orWhere('c.name','like','%'.$search.'%'));
         if ($currency = $filters['currency'] ?? null) $query->where('i.currency',$currency);
@@ -40,17 +43,9 @@ class InvoiceController extends Controller
         return Inertia::render('Admin/Invoices/Create',['customers'=>DB::table('customers')->orderBy('name')->get(['id','name','email','phone','address']), 'source'=>$source,'today'=>now()->toDateString(),'preview'=>false]);
     }
 
-    public function store(Request $request)
+    public function store(SaveLegacyInvoiceRequest $request)
     {
-        $data = $request->validate([
-            'customer_id'=>'required|integer|exists:customers,id','invoice_date'=>'required|date_format:Y-m-d',
-            'due_date'=>'nullable|date_format:Y-m-d|after_or_equal:invoice_date','currency'=>['required',Rule::in(['USD','IQD'])],
-            'status'=>['required',Rule::in(['draft','unpaid'])],'discount'=>'required|decimal:0,2|min:0|max:9999999999.99',
-            'notes'=>'nullable|string|max:5000','items'=>'required|array|min:1|max:100',
-            'items.*'=>'required|array:description,quantity,unit_price',
-            'items.*.description'=>'required|string|max:255','items.*.quantity'=>'required|integer|min:1|max:1000000',
-            'items.*.unit_price'=>'required|decimal:0,2|min:0|max:9999999999.99',
-        ]);
+        $data = $request->validated();
         $amounts = InvoiceAmounts::calculate($data['items'],$data['discount']);
         $id = DB::transaction(function () use ($data,$amounts) {
             $id = DB::table('invoices')->insertGetId([
@@ -75,12 +70,9 @@ class InvoiceController extends Controller
         return Inertia::render('Admin/Invoices/Show',['invoice'=>$invoice,'preview'=>false,'printMode'=>$request->routeIs('invoices.print'),'paymentsReady'=>Schema::hasTable('invoice_payments'),'today'=>now()->toDateString()]);
     }
 
-    public function payment(Request $request)
+    public function payment(RecordLegacyInvoicePaymentRequest $request)
     {
-        abort_unless(Schema::hasTable('invoice_payments'),503,'Run the database migrations to enable invoice payment history.');
-        $data = $request->validate(['invoice_id'=>'required|integer|exists:invoices,id','amount'=>'required|decimal:0,2|gt:0|max:9999999999.99',
-            'currency'=>['required',Rule::in(['USD','IQD'])],'payment_date'=>'required|date_format:Y-m-d|before_or_equal:today',
-            'payment_method'=>['required',Rule::in(['cash','bank_transfer','card','other'])],'reference'=>'nullable|string|max:150']);
+        $data = $request->validated();
         DB::transaction(function () use ($data,$request) {
             $invoice = DB::table('invoices')->where('id',$data['invoice_id'])->lockForUpdate()->first();
             if (in_array($invoice->status,['draft','cancelled','paid'])) throw ValidationException::withMessages(['amount'=>'This invoice cannot receive a payment in its current status.']);
@@ -96,9 +88,9 @@ class InvoiceController extends Controller
         return back()->with('success','Payment recorded. The invoice balance is updated.');
     }
 
-    public function state(Request $request)
+    public function state(ChangeLegacyInvoiceStateRequest $request)
     {
-        $data = $request->validate(['invoice_id'=>'required|integer|exists:invoices,id','action'=>['required',Rule::in(['issue','cancel'])]]);
+        $data = $request->validated();
         DB::transaction(function () use ($data,$request) {
             $invoice = DB::table('invoices')->where('id',$data['invoice_id'])->lockForUpdate()->first();
             if ($data['action'] === 'issue') {

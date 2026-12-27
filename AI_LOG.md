@@ -36,3 +36,13 @@ OpenAI Codex reviewed the supplied snapshot and prepared the coursework changes 
 ## Team confirmation
 
 Add your own review decisions, what each member wrote by hand, and two mistakes your team personally identified if your instructor requires student-observed examples. This log records the session's changes and observations without asserting student sign-off.
+
+## Coursework follow-up review
+
+| Finding | Disposition | Reason |
+| --- | --- | --- |
+| Several accounting actions and legacy staff forms still validated inline or used field casts alone. | Accepted | Added Laravel Form Requests and tests for invalid legacy fields, conditional accounting actions, and password confirmation. |
+| The archive included an obsolete shared password in visa scripts and a diagnostic page. | Accepted | Removed the unused template and diagnostic page. The remaining admin editor confirms the signed-in administrator's password. Previous public Git history still contains the old value. |
+| Publish the real-use bonus based on the business homepage. | Rejected | The homepage does not establish deployment or client use of the coursework revision. |
+
+Codex implemented this follow-up. The team should record what it wrote, verified, and accepted or rejected after reviewing the changes.

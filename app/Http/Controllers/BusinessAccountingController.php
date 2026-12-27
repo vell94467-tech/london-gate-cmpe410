@@ -9,6 +9,7 @@ use App\Accounting\Money;
 use App\Accounting\Payments;
 use App\Accounting\Reports;
 use App\Models\User;
+use App\Http\Requests\AccountingDocumentActionRequest;
 use App\Http\Requests\AdjustStockRequest;
 use App\Http\Requests\ClosePeriodRequest;
 use App\Http\Requests\ReversePaymentRequest;
@@ -21,6 +22,12 @@ use App\Http\Requests\SavePartyRequest;
 use App\Http\Requests\SavePaymentRequest;
 use App\Http\Requests\SaveStaffUserRequest;
 use App\Http\Requests\UpdateLocaleRequest;
+use App\Http\Requests\UploadAccountingAttachmentRequest;
+use App\Http\Requests\ReverseJournalRequest;
+use App\Http\Requests\SaveOpeningBalanceRequest;
+use App\Http\Requests\FilterAccountingDocumentsRequest;
+use App\Http\Requests\FilterAccountingReportRequest;
+use App\Http\Requests\ExportAccountingReportRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -44,7 +51,7 @@ class BusinessAccountingController extends Controller
 
     private function docAccess(Request $r, string $kind, bool $write = false): void
     {
-        Access::check($r->user(), in_array($kind, ['bill', 'expense', 'purchase_return']) ? 'purchase' : ($kind === 'credit_note' ? 'refunds' : ($write ? 'sales' : 'read')));
+        Access::checkDocument($r->user(), $kind, $write);
     }
 
     private function done(string $path, string $message)
@@ -92,9 +99,9 @@ class BusinessAccountingController extends Controller
             'reminders' => array_values(array_filter($aged['rows'], fn ($d) => $d['due_date'] <= now()->addDays(7)->toDateString()))]);
     }
 
-    public function documents(Request $r)
+    public function documents(FilterAccountingDocumentsRequest $r)
     {
-        $f = $r->validate(['kind' => 'nullable|in:invoice,quotation,bill,expense,credit_note,purchase_return', 'status' => 'nullable|in:draft,posted,reversed', 'search' => 'nullable|string|max:100', 'currency' => 'nullable|in:USD,IQD']);
+        $f = $r->validated();
         $kind = $f['kind'] ?? 'invoice';
         $this->docAccess($r, $kind);
         $q = DB::table('acct_documents as d')->leftJoin('acct_parties as p', 'p.id', '=', 'd.party_id')->select('d.*', 'p.name as party_name')->where('d.kind', $kind);
@@ -200,24 +207,16 @@ class BusinessAccountingController extends Controller
         return Inertia::render('Admin/Books/DocumentShow', $this->lookups($r) + ['document' => $doc, 'creditTargets' => $creditTargets]);
     }
 
-    public function documentAction(Request $r, int $id)
+    public function documentAction(AccountingDocumentActionRequest $r, int $id)
     {
-        $d = $r->validate(['action' => 'required|in:post,reverse,allocate_credit', 'date' => 'nullable|date_format:Y-m-d', 'reason' => 'nullable|string|min:5|max:2000', 'account_id' => 'nullable|integer|exists:acct_accounts,id', 'document_id' => 'nullable|integer|exists:acct_documents,id', 'amount' => 'nullable|decimal:0,2|gt:0|max:9999999999.99']);
-        $doc = DB::table('acct_documents')->find($id);
-        abort_unless($doc, 404);
-        $this->docAccess($r, $doc->kind, true);
-        if ($d['action'] === 'post') {
-            $this->documents->post($id, $r->user()->id, $d['account_id'] ?? null);
-        } else {
-            Access::check($r->user(), 'refunds');
-            if ($d['action'] === 'reverse') {
-                $r->validate(['date' => 'required|date_format:Y-m-d|before_or_equal:today', 'reason' => 'required|string|min:5|max:2000']);
-                $this->documents->reverse($id, $d['date'], $d['reason'], $r->user()->id);
-            } else {
-                $r->validate(['document_id' => 'required|integer', 'amount' => 'required']);
-                $this->documents->allocateCredit($id, (int) $d['document_id'], Money::cents($d['amount']), $r->user()->id);
-            }
-        }
+        $data = $r->validated();
+        $userId = $r->user()->id;
+
+        match ($data['action']) {
+            'post' => $this->documents->post($id, $userId, $data['account_id'] ?? null),
+            'reverse' => $this->documents->reverse($id, $data['date'], $data['reason'], $userId),
+            'allocate_credit' => $this->documents->allocateCredit($id, (int) $data['document_id'], Money::cents($data['amount']), $userId),
+        };
 
         return back()->with('success', 'Accounting transaction recorded.');
     }
@@ -339,11 +338,10 @@ class BusinessAccountingController extends Controller
         return back()->with('success', 'Payment reversed through a linked journal.');
     }
 
-    public function reports(Request $r)
+    public function reports(FilterAccountingReportRequest $r)
     {
-        Access::check($r->user(), 'reports');
-        $d = $r->validate(['start' => 'nullable|date_format:Y-m-d', 'end' => 'nullable|date_format:Y-m-d|after_or_equal:start', 'account_id' => 'nullable|integer|exists:acct_accounts,id']);
-        $c = $this->currency($r);
+        $d = $r->validated();
+        $c = $d['currency'] ?? 'USD';
         $month = (int) DB::table('acct_company')->where('id', 1)->value('financial_year_month');
         $year = now()->year - (now()->month < $month ? 1 : 0);
         $start = $d['start'] ?? sprintf('%04d-%02d-01', $year, $month);
@@ -376,10 +374,9 @@ class BusinessAccountingController extends Controller
         return Inertia::render('Admin/Books/Aging', ['aged' => $this->reports->aged($kind, $this->currency($r), now()->toDateString())]);
     }
 
-    public function exportReports(Request $r)
+    public function exportReports(ExportAccountingReportRequest $r)
     {
-        Access::check($r->user(), 'reports');
-        $d = $r->validate(['start' => 'required|date_format:Y-m-d', 'end' => 'required|date_format:Y-m-d|after_or_equal:start', 'currency' => 'required|in:USD,IQD']);
+        $d = $r->validated();
         $report = $this->reports->financial($d['currency'], $d['start'], $d['end']);
 
         return response()->streamDownload(function () use ($report) {
@@ -423,12 +420,11 @@ class BusinessAccountingController extends Controller
         return back()->with('success', 'Balanced journal posted.');
     }
 
-    public function reverseJournal(Request $r, int $id)
+    public function reverseJournal(ReverseJournalRequest $r, int $id)
     {
-        Access::check($r->user(), 'journals');
         $j = DB::table('acct_journals')->find($id);
         abort_unless($j && in_array($j->source_type, ['manual', 'opening']), 409, 'Reverse this journal from its source document.');
-        $d = $r->validate(['date' => 'required|date_format:Y-m-d|before_or_equal:today', 'reason' => 'required|string|min:5|max:2000']);
+        $d = $r->validated();
         DB::transaction(function () use ($id, $d, $j, $r) {
             $this->ledger->lock($d['date']);
             $document = DB::table('acct_documents')->where('journal_id', $id)->first();
@@ -452,12 +448,11 @@ class BusinessAccountingController extends Controller
         return back()->with('success', 'Journal reversed.');
     }
 
-    public function opening(Request $r, int $id)
+    public function opening(SaveOpeningBalanceRequest $r, int $id)
     {
-        Access::check($r->user(), 'journals');
         $party = DB::table('acct_parties')->find($id);
         abort_unless($party, 404);
-        $d = $r->validate(['date' => 'required|date_format:Y-m-d|before_or_equal:today', 'currency' => 'required|in:USD,IQD', 'amount' => 'required|decimal:0,2|gt:0|max:9999999999.99', 'direction' => 'required|in:debt,deposit', 'reason' => 'required|string|min:5|max:2000']);
+        $d = $r->validated();
         DB::transaction(function () use ($d, $party, $r) {
             $this->ledger->lock($d['date']);
             if (DB::table('acct_journals')->where('source_type', 'opening')->where('source_id', $party->id)->where('currency', $d['currency'])->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('acct_journals as r')->whereColumn('r.reverses_id', 'acct_journals.id'))->exists()) {
@@ -642,19 +637,17 @@ class BusinessAccountingController extends Controller
         return back()->with('success', 'Account added to chart of accounts.');
     }
 
-    public function upload(Request $r, int $id)
+    public function upload(UploadAccountingAttachmentRequest $r, int $id)
     {
-        $doc = DB::table('acct_documents')->find($id);
-        abort_unless($doc, 404);
-        $this->docAccess($r, $doc->kind, true);
-        $r->validate(['file' => 'required|file|mimes:pdf,png,jpg,jpeg,webp|max:10240']);
-        DB::transaction(function () use ($r, $id) {
+        $file = $r->validated('file');
+        DB::transaction(function () use ($r, $id, $file) {
             $doc = DB::table('acct_documents')->where('id', $id)->lockForUpdate()->first();
+            abort_unless($doc, 404);
             if ($doc->status !== 'draft') {
                 Money::fail('file', 'Add attachments before posting the document.');
             }
-            $path = $r->file('file')->store('accounting-attachments', 'local');
-            $attachment = DB::table('acct_attachments')->insertGetId(['document_id' => $id, 'name' => $r->file('file')->getClientOriginalName(), 'path' => $path, 'created_by' => $r->user()->id]);
+            $path = $file->store('accounting-attachments', 'local');
+            $attachment = DB::table('acct_attachments')->insertGetId(['document_id' => $id, 'name' => $file->getClientOriginalName(), 'path' => $path, 'created_by' => $r->user()->id]);
             $this->ledger->audit($r->user()->id, 'attach', 'document', $id, 'Attachment added', ['attachment_id' => $attachment]);
         });
 

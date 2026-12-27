@@ -257,6 +257,45 @@ class BusinessAccountingTest extends TestCase
         $this->get('/admin/books/documents')->assertOk();
     }
 
+    public function test_document_actions_validate_fields_for_the_selected_action(): void
+    {
+        $id = $this->draft();
+        $show = '/admin/books/documents/'.$id;
+        $action = $show.'/action';
+
+        $this->from($show)->post($action, ['action' => 'reverse', 'date' => '2026-10-13'])
+            ->assertRedirect($show)->assertSessionHasErrors(['date', 'reason']);
+        $this->from($show)->post($action, ['action' => 'allocate_credit'])
+            ->assertRedirect($show)->assertSessionHasErrors(['document_id', 'amount']);
+        $this->assertDatabaseHas('acct_documents', ['id' => $id, 'status' => 'draft']);
+
+        $this->from($show)->post($action, ['action' => 'post'])
+            ->assertRedirect($show)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('acct_documents', ['id' => $id, 'status' => 'posted']);
+    }
+
+    public function test_visa_service_confirmation_uses_the_signed_in_admin_password(): void
+    {
+        $service = '/admin/visas/services.php?action=new';
+        $confirm = '/admin/visas/services/confirm-password?action=new';
+
+        $this->from($service)->post($confirm, ['password' => 'wrong-password'])
+            ->assertRedirect($service)->assertSessionHasErrors('password')
+            ->assertSessionMissing('visa_password_confirmed_at');
+        $this->from($service)->post($confirm, ['password' => 'accounting-test-password'])
+            ->assertRedirect($service)->assertSessionHas('visa_password_confirmed_at');
+
+        $employee = User::create([
+            'username' => 'visa-staff-test',
+            'full_name' => 'Test Staff',
+            'password' => Hash::make('employee-test-password'),
+            'role' => 'staff',
+            'accounting_role' => 'employee',
+        ]);
+        $this->actingAs($employee)->post($confirm, ['password' => 'employee-test-password'])
+            ->assertForbidden();
+    }
+
     public function test_opening_balances_post_to_equity_are_payable_and_do_not_become_revenue(): void
     {
         $this->post('/admin/books/parties/'.$this->customer.'/opening', ['date' => '2026-10-01', 'currency' => 'USD', 'amount' => '300', 'direction' => 'debt', 'reason' => 'Imported opening customer debt'])->assertSessionHasNoErrors();

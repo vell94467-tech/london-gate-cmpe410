@@ -2,10 +2,12 @@
 namespace App\Http\Controllers;
 
 use App\Services\InvoiceAmounts;
+use App\Http\Requests\SaveFinanceEntryRequest;
+use App\Http\Requests\VerifyBookingPaymentRequest;
+use App\Http\Requests\FilterFinanceEntriesRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -24,16 +26,14 @@ class FinanceEntryController extends Controller
         return Inertia::render('Admin/Finance/Entry',['kind'=>$kind,'bookings'=>$bookings,'today'=>now()->toDateString(),'selected'=>$request->query('type','').':'.$request->query('id',''),'preview'=>false]);
     }
 
-    public function store(Request $request)
+    public function store(SaveFinanceEntryRequest $request)
     {
         $kind=$request->route('kind');
-        $common=['amount'=>'required|decimal:0,2|gt:0|max:9999999999.99','currency'=>['required',Rule::in(['USD','IQD'])],'date'=>'required|date_format:Y-m-d|before_or_equal:today','notes'=>'nullable|string|max:5000'];
-        if($kind==='expense') {
-            $data=$request->validate([...$common,'category'=>['required',Rule::in(['rent','salary','marketing','office','utilities','other'])],'description'=>'required|string|max:255']);
+        $data = $request->validated();
+        if ($kind === 'expense') {
             DB::table('expenses')->insert([...$data,'amount'=>InvoiceAmounts::decimal(InvoiceAmounts::cents($data['amount']))]);
             return redirect('/admin/expenses/list.php')->with('success','Expense recorded.');
         }
-        $data=$request->validate([...$common,'service_type'=>['required',Rule::in(array_keys(self::SERVICES))],'service_id'=>'required|integer|min:1','payment_method'=>['required',Rule::in(['cash','bank','transfer','other'])]]);
         DB::transaction(function()use($data,$kind){
             [$table]=self::SERVICES[$data['service_type']];
             $service=DB::table($table)->where('id',$data['service_id'])->lockForUpdate()->first();
@@ -67,9 +67,9 @@ class FinanceEntryController extends Controller
         return redirect('/admin/payments/list.php')->with('success',$kind==='supplier'?'Supplier payment recorded.':'Booking payment recorded.');
     }
 
-    public function index(Request $request)
+    public function index(FilterFinanceEntriesRequest $request)
     {
-        $kind=$request->route('kind');$filters=$request->validate(['currency'=>['nullable',Rule::in(['USD','IQD'])],'month'=>'nullable|date_format:Y-m','search'=>'nullable|string|max:100']);
+        $kind=$request->route('kind');$filters=$request->validated();
         $rows=[];
         foreach($kind==='expense'?['expenses'=>['Expense','out','date']]:['payments'=>['Booking payment','in','payment_date'],'supplier_payments'=>['Supplier payment','out','payment_date'],'invoice_payments'=>['Invoice payment','in','payment_date']] as $table=>[$label,$direction,$date]) {
             if($table==='invoice_payments' && !Schema::hasTable($table))continue;
@@ -88,9 +88,9 @@ class FinanceEntryController extends Controller
         return Inertia::render('Admin/Finance/Transactions',['kind'=>$kind,'rows'=>$paginator,'filters'=>$filters,'summary'=>$summary,'preview'=>false]);
     }
 
-    public function bookingStatus(Request $request)
+    public function bookingStatus(VerifyBookingPaymentRequest $request)
     {
-        $data=$request->validate(['service_type'=>['required',Rule::in(array_keys(self::SERVICES))],'service_id'=>'required|integer|min:1','status'=>'required|in:paid,partial,unpaid']);
+        $data=$request->validated();
         return DB::transaction(function()use($data){
             [$table]=self::SERVICES[$data['service_type']];
             $service=DB::table($table)->where('id',$data['service_id'])->lockForUpdate()->first();

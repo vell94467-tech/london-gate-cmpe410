@@ -7,16 +7,15 @@ use App\Accounting\Ledger;
 use App\Http\Requests\VisaFollowUpRequest;
 use App\Models\VisaInquiry;
 use App\Support\CallbackPhone;
-use Illuminate\Http\Request;
+use App\Http\Requests\FilterVisaInquiriesRequest;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class VisaInquiryController extends Controller
 {
-    public function index(Request $request)
+    public function index(FilterVisaInquiriesRequest $request)
     {
-        Access::check($request->user(), 'inquiries');
-        $filters = $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:new,contacted,closed']);
+        $filters = $request->validated();
         $search = trim($filters['search'] ?? '');
         $status = $filters['status'] ?? '';
         $inquiries = VisaInquiry::query()

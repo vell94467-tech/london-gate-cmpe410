@@ -12,7 +12,11 @@ Route::middleware('auth')->get('/admin/visa_admin.php', [VisaCatalogueController
 Route::middleware('auth')->post('/admin/visa_admin.php', [VisaCatalogueController::class, 'save']);
 
 Route::middleware('auth')->prefix('/admin/books')->group(function () {
-    Route::get('/visa-inquiries', [VisaInquiryController::class, 'index']);
+    Route::resource('visa-inquiries', VisaInquiryController::class)
+        ->only(['index', 'update'])
+        ->parameters(['visa-inquiries' => 'id'])
+        ->where(['id' => '[0-9]+'])
+        ->names('books.visa-inquiries');
     Route::post('/visa-inquiries/{id}', [VisaInquiryController::class, 'update'])->whereNumber('id');
     Route::get('/website', [WebsiteContentController::class, 'index']);
     Route::post('/website', [WebsiteContentController::class, 'save']);

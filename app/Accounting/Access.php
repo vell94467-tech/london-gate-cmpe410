@@ -26,6 +26,17 @@ class Access
         };
     }
 
+    public static function checkDocument(?User $user, string $kind, bool $write = false): void
+    {
+        $permission = match ($kind) {
+            'bill', 'expense', 'purchase_return' => 'purchase',
+            'credit_note' => 'refunds',
+            default => $write ? 'sales' : 'read',
+        };
+
+        self::check($user, $permission);
+    }
+
     public static function check(?User $user, string $ability): void
     {
         abort_unless(in_array($ability, self::permissions($user), true), 403, 'Your role does not allow this action.');

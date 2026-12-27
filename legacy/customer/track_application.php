@@ -4,10 +4,8 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 
 $result = null;
-$input = $_GET['ref'] ?? '';
-$referenceError = !is_string($input) || mb_strlen(trim($input)) > 50
-    ? 'Enter a reference number of up to 50 characters.' : null;
-$lookupRef = $referenceError ? '' : trim($input);
+$lookupRef = $lookupRef ?? '';
+$referenceError = $referenceError ?? null;
 $ref = lg_sanitize($lookupRef);
 
 if ($lookupRef !== '') {

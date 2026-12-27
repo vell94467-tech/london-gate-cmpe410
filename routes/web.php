@@ -68,5 +68,39 @@ Route::get('/studio/payments/receive',[DesignPreviewController::class,'entry'])-
 Route::get('/studio/payments/supplier',[DesignPreviewController::class,'entry'])->defaults('kind','supplier');
 Route::get('/studio/expenses/create',[DesignPreviewController::class,'entry'])->defaults('kind','expense');
 require __DIR__.'/accounting.php';
+Route::post('/admin/visas/services/confirm-password', [LegacyController::class, 'confirmVisaAdminPassword'])
+    ->middleware(['auth', 'throttle:5,1'])->name('legacy.visa-services.confirm');
+Route::get('/customer/track_application.php', [LegacyController::class, 'trackApplication'])->name('applications.track');
+Route::middleware('auth')->group(function () {
+    foreach ([
+        'admin/tickets/create.php' => 'ticket',
+        'admin/tickets/edit.php' => 'ticket',
+        'admin/hotels/create.php' => 'hotel',
+        'admin/hotels/edit.php' => 'hotel',
+        'admin/transfers/create.php' => 'transfer',
+        'admin/transfers/edit.php' => 'transfer',
+        'admin/travel_groups/create.php' => 'travel-group',
+        'admin/travel_groups/edit.php' => 'travel-group',
+        'admin/visas/create.php' => 'visa',
+        'admin/visas/edit.php' => 'visa',
+        'admin/visa_applications/create.php' => 'visa-application',
+        'admin/customers/create.php' => 'customer',
+        'admin/customers/edit.php' => 'customer',
+        'admin/suppliers/create.php' => 'supplier',
+        'admin/suppliers/edit.php' => 'supplier',
+        'admin/currency/index.php' => 'currency',
+        'whatsapp/send.php' => 'whatsapp',
+        'admin/visa_tools.php' => 'visa-tools',
+        'admin/visa_add.php' => 'catalogue',
+        'admin/visa_edit.php' => 'catalogue',
+        'admin/visa_admin_add.php' => 'catalogue',
+        'admin/visa_admin_edit.php' => 'catalogue',
+        'admin/visas/services.php' => 'visa-service',
+        'admin/capital/investments.php' => 'investment',
+        'admin/capital/receivables.php' => 'receivable',
+    ] as $path => $form) {
+        Route::post('/'.$path, [LegacyController::class, 'submitForm'])->defaults('path', $path)->defaults('form', $form);
+    }
+});
 // Setup and diagnostic scripts are excluded by the controller's allowlist.
 Route::match(['GET','POST','PUT','PATCH','DELETE'], '/{path}', LegacyController::class)->where('path', '.*');

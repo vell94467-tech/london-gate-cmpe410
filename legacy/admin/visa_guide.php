@@ -192,8 +192,8 @@ if(!isset($_SESSION['admin_id'])){
             </tr>
             <tr>
               <td><strong>Company Price</strong></td>
-              <td>Discounted price for authenticated companies (password: london2025)</td>
               <td>$95 (15% off)</td>
+              <td>Internal pricing for authorized staff</td>
             </tr>
           </tbody>
         </table>
@@ -203,7 +203,6 @@ if(!isset($_SESSION['admin_id'])){
           A France Schengen visa has:<br>
           • <strong>Customer:</strong> $110 (what regular customers see)<br>
           • <strong>Company:</strong> $95 (15-20% discount for companies)<br><br>
-          When a company logs in with password "london2025", all prices automatically switch to company pricing, and a purple "CO" badge appears on prices.
         </div>
       </div>
       
@@ -367,13 +366,11 @@ if(!isset($_SESSION['admin_id'])){
         <h2>❓ Frequently Asked Questions</h2>
         
         <h3>Q: How do customers see company pricing?</h3>
-        <p><strong>A:</strong> When customers visit the visa guide and click "🏢 Company" in the header, they're prompted to enter a password. If they enter "london2025", they authenticate as company and see company prices.</p>
-        
+        <p><strong>A:</strong> Ask a London Gate staff member for trade pricing.</p>
+
         <h3>Q: Can I have the same visa in multiple categories?</h3>
         <p><strong>A:</strong> No. Each visa unique ID belongs to one category. Create separate entries if you need variants.</p>
         
-        <h3>Q: What if I forget the company password?</h3>
-        <p><strong>A:</strong> The password is hardcoded in the visa_guide.html as "london2025". Contact your developer if you need to change it.</p>
         
         <h3>Q: How do I backup my visa data?</h3>
         <p><strong>A:</strong> Go to Visa Tools and click "💾 Export as JSON". This downloads all visa data as a file you can keep safe.</p>

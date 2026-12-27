@@ -36,6 +36,19 @@ class FinanceTest extends TestCase
             'items'=>[['description'=>'First service','quantity'=>3,'unit_price'=>'0.10'],['description'=>'Second service','quantity'=>1,'unit_price'=>'10.25']]];
     }
 
+    public function test_legacy_ticket_form_rejects_invalid_values_before_writing(): void
+    {
+        $page = '/admin/tickets/create.php';
+
+        $this->from($page)->post($page, [
+            'date' => 'invalid-date',
+            'passenger_name' => ['invalid'],
+            'sale_price' => '-1',
+        ])->assertRedirect($page)->assertSessionHasErrors(['date', 'passenger_name', 'sale_price']);
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
     public function test_invoice_totals_are_calculated_on_server_with_exact_decimal_arithmetic(): void
     {
         $this->post('/admin/invoices/create.php',[...$this->payload(),'subtotal'=>999,'total'=>999])->assertSessionHasNoErrors()->assertRedirect('/admin/invoices/preview.php?id=1');

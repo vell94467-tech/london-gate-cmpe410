@@ -14,25 +14,9 @@ $db = lg_getDB();
 $action = $_GET['action'] ?? 'list';
 $id = $_GET['id'] ?? null;
 
-// Handle password verification for sensitive operations
-$passwordVerified = isset($_SESSION['visa_admin_verified']) && $_SESSION['visa_admin_verified'] === true;
-
-// Check stored admin password (password should be hashed in config)
-if (($action === 'new' || $action === 'edit') && !$passwordVerified) {
-    // Request password
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['admin_password'])) {
-        // Hash password check - use bcrypt (london2025)
-        // Correct hash generated with: password_hash('london2025', PASSWORD_BCRYPT)
-        if (password_verify($_POST['admin_password'], '$2y$10$X8E37RW.gN20h00rLwlIsOl.wrek/qa9Bf24TGSuwzAr9qOUaUbLK')) {
-            $_SESSION['visa_admin_verified'] = true;
-            $passwordVerified = true;
-            // Don't exit here, continue to show form
-        } else {
-            lg_setFlash('error', 'Incorrect password. Try again.');
-            $passwordVerified = false;
-        }
-    }
-}
+// Require recent confirmation of the signed-in administrator's password.
+$passwordVerified = isset($_SESSION['visa_password_confirmed_at'])
+    && time() - $_SESSION['visa_password_confirmed_at'] < 600;
 
 // Get all visa services
 $stmt = $db->query("
@@ -617,13 +601,10 @@ if ($id && $action === 'edit') {
                     <div class="modal-content">
                         <h2>🔐 Admin Verification Required</h2>
                         <p>Enter your admin password to proceed with visa management</p>
-                        <form method="POST" action="?action=<?php echo htmlspecialchars($action); ?><?php echo $id ? '&id=' . htmlspecialchars($id) : ''; ?>">
+                        <form method="POST" action="<?= route('legacy.visa-services.confirm') ?>?action=<?php echo htmlspecialchars($action, ENT_QUOTES); ?><?php echo $id ? '&id=' . htmlspecialchars($id) : ''; ?>">
                             <div class="form-group">
                                 <label>Admin Password</label>
-                                <input type="password" name="admin_password" required autofocus autocomplete="off">
-                            </div>
-                            <div style="color: #999; font-size: 12px; margin-bottom: 15px;">
-                                Hint: london2025
+                                <input type="password" name="password" required autofocus autocomplete="current-password">
                             </div>
                             <button type="submit" class="btn btn-primary" style="width: 100%; background: #0C447C; color: white; padding: 12px;">
                                 <i class="fas fa-lock"></i> Verify Password

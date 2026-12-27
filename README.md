@@ -2,9 +2,13 @@
 
 CMPE 410 Advanced Web Programming coursework for a travel agency in Erbil. Customers can browse visa services, submit requests, and track references. Staff can follow up on requests, manage content, and record invoices and payments with role-based permissions.
 
+London Gate staff can use the workspace to keep enquiry follow-up, customer invoices, and incoming payments in one place. Guests can check whether their application is being reviewed using the reference issued at submission.
+
+[Coursework source repository](https://github.com/vell94467-tech/london-gate-cmpe410)
+
 ## Run the demo
 
-Use PHP 8.2+, Composer 2, Node.js 22, and npm. Enable PHP's PDO SQLite, GD, mbstring, DOM, and XML extensions. Run these commands from the project root after cloning the team's repository or extracting this archive.
+Use PHP 8.2+, Composer 2, Node.js 22, and npm. The application needs a separate local database for the demo. Enable PHP's PDO SQLite, GD, mbstring, DOM, and XML extensions. Run these commands from the project root after cloning the team's repository or extracting this archive.
 
 ```powershell
 Copy-Item .env.example .env
@@ -54,4 +58,4 @@ The PHPUnit suite covers login, roles, requests, tracking, content, accounting, 
 
 ## Contributors and client records
 
-Enter the team members, contribution split, and link to genuine Git history here. Record the client interview and feedback in [COURSEWORK.md](COURSEWORK.md).
+Team member names, individual contributions, and the client interview and feedback still need confirmation. See [coursework evidence and demo notes](COURSEWORK.md).

@@ -1,14 +1,30 @@
 # CMPE 410 submission evidence
 
-## Before submitting
+## Requirements and evidence
 
-- Add the verified team members and each member's contribution to the README.
-- Add the original Git repository link and genuine history. The supplied source archive did not include Git metadata. Keep deployment secrets and customer data out of commits.
-- Record the actual client interview and feedback session below. Attach any permitted evidence separately and redact customers' personal information.
-- Review the AI log, record the team's earlier AI use and own decisions, and rehearse the individual explanation and live change.
-- Confirm how your instructor evaluates the remaining legacy and state-transition forms with inline validation.
-- If claiming the AI bonus, configure an OpenAI API key locally and run the feature before the demo.
-- If claiming deployment or client use, provide the URL of the deployed coursework revision and evidence of use with client agreement. Obtain the owner's authorization before any public source release.
+| Assignment item | Evidence |
+| --- | --- |
+| Real client and problem | London Gate-KRD is a travel agency. The app covers visa enquiries, follow-up, invoices, and payments. The team still needs to supply its interview and feedback. |
+| Authentication and roles | Seeded admin, employee, and viewer accounts. Server-side authorization is exercised by the feature suite. |
+| Eloquent models and relationships | See [ERD](ERD.md) and the model relationship tests. |
+| Controllers and routing | Grouped web routes and named resource routes for banners and visa inquiries. Older URLs remain available. |
+| Reproducible demo | Use the fresh SQLite setup and seeded data in [README](README.md). |
+| Input validation | Laravel Form Requests cover public requests, tracking, modern accounting mutations, the main search forms, and legacy staff submissions. Some older GET filters and API handlers retain their original validation. |
+| Responsive UI | Vue/Inertia for the main flows and responsive Blade components for the AI checklist. |
+| Git and AI proof | The [coursework repository](https://github.com/vell94467-tech/london-gate-cmpe410) began with one archive-import commit. The team still needs to provide any original development history, its contribution split, and its own AI review decisions. See [AI log](AI_LOG.md). |
+
+## Bonus evidence
+
+| Bonus | Status |
+| --- | --- |
+| Open source | The coursework repository is public. A release license and original development history still need confirmation. |
+| Deployed live | The company homepage is public. This coursework revision has no verified public deployment. |
+| Automated tests | PHPUnit covers sign-in, authorization, requests, tracking, invoicing, payments, and AI error handling. |
+| JavaScript front end | The main customer and staff pages use Vue with Inertia. |
+| In-app AI | The staff checklist calls the OpenAI Responses API. Automated tests use a fake provider. A live demonstration requires a local `OPENAI_API_KEY`. |
+| In real use | Client agreement and evidence of use of this revision are pending. |
+
+Use seeded data for the presentation. Both team members should rehearse the individual code questions and the live change.
 
 ## Client interview
 

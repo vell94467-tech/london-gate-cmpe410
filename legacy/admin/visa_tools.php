@@ -272,7 +272,6 @@ $totalVisas = count($visas);
           <strong>How It Works:</strong>
           <ul>
             <li>When a customer visits the visa guide, they see customer prices</li>
-            <li>When a company logs in with password "london2025", they see company discounted prices</li>
             <li>All visas are available to both customer types - only prices differ</li>
             <li>Multi-option visas can have different prices for each option</li>
           </ul>
