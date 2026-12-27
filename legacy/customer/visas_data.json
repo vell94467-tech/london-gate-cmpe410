@@ -1,0 +1,40 @@
+{
+  "visas": [
+    {
+      "id": "demo-uk-visitor",
+      "g": "uk",
+      "flag": "🇬🇧",
+      "name": "United Kingdom",
+      "type": "Demo visitor visa assistance",
+      "price": "$150",
+      "coPrice": "$100",
+      "proc": "Confirm with official sources",
+      "val": "Varies",
+      "stay": "Varies",
+      "note": "Synthetic coursework example. Verify current requirements before travel.",
+      "docs": [
+        "Review official application guidance"
+      ],
+      "opts": [],
+      "activeOpt": 0
+    },
+    {
+      "id": "demo-uae-visitor",
+      "g": "gulf",
+      "flag": "🇦🇪",
+      "name": "United Arab Emirates",
+      "type": "Demo tourist visa assistance",
+      "price": "$85",
+      "coPrice": "$60",
+      "proc": "Confirm with official sources",
+      "val": "Varies",
+      "stay": "Varies",
+      "note": "Synthetic coursework example. Verify current requirements before travel.",
+      "docs": [
+        "Review official application guidance"
+      ],
+      "opts": [],
+      "activeOpt": 0
+    }
+  ]
+}
