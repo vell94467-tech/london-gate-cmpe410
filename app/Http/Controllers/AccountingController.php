@@ -2,21 +2,20 @@
 namespace App\Http\Controllers;
 
 use App\Services\AccountingReport;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use App\Http\Requests\LegacyAccountingReportRequest;
 use Inertia\Inertia;
 
 class AccountingController extends Controller
 {
-    public function index(Request $request, AccountingReport $report)
+    public function index(LegacyAccountingReportRequest $request, AccountingReport $report)
     {
-        $filters = $request->validate(['month'=>'nullable|date_format:Y-m','currency'=>['nullable',Rule::in(['USD','IQD'])]]);
+        $filters = $request->validated();
         return Inertia::render('Admin/Accounting',['report'=>$report->build($filters['month'] ?? now()->format('Y-m'),$filters['currency'] ?? 'USD'),'preview'=>false]);
     }
 
-    public function export(Request $request, AccountingReport $report)
+    public function export(LegacyAccountingReportRequest $request, AccountingReport $report)
     {
-        $filters = $request->validate(['month'=>'required|date_format:Y-m','currency'=>['required',Rule::in(['USD','IQD'])]]);
+        $filters = $request->validated();
         $data = $report->build($filters['month'],$filters['currency']);
         return response()->streamDownload(function () use ($data) {
             $file = fopen('php://output','w');

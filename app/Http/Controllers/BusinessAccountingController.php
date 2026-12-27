@@ -11,6 +11,7 @@ use App\Accounting\Reports;
 use App\Models\User;
 use App\Http\Requests\AccountingDocumentActionRequest;
 use App\Http\Requests\AdjustStockRequest;
+use App\Http\Requests\BusinessAccountingQueryRequest;
 use App\Http\Requests\ClosePeriodRequest;
 use App\Http\Requests\ReversePaymentRequest;
 use App\Http\Requests\SaveAccountingDocumentRequest;
@@ -44,9 +45,9 @@ class BusinessAccountingController extends Controller
         return in_array($p, Access::permissions($r->user()), true);
     }
 
-    private function currency(Request $r): string
+    private function currency(BusinessAccountingQueryRequest $r): string
     {
-        return $r->validate(['currency' => 'nullable|in:USD,IQD'])['currency'] ?? 'USD';
+        return $r->validated('currency') ?? 'USD';
     }
 
     private function docAccess(Request $r, string $kind, bool $write = false): void
@@ -81,7 +82,7 @@ class BusinessAccountingController extends Controller
         return ['parties' => $parties->get(), 'items' => $items, 'accounts' => $accounts->orderBy('code')->get(), 'today' => now()->toDateString()];
     }
 
-    public function dashboard(Request $r)
+    public function dashboard(BusinessAccountingQueryRequest $r)
     {
         Access::check($r->user(), 'read');
         $c = $this->currency($r);
@@ -118,9 +119,9 @@ class BusinessAccountingController extends Controller
         return Inertia::render('Admin/Books/Documents', ['rows' => $q->orderByDesc('d.id')->paginate(20)->withQueryString()->through(fn ($d) => $this->documents->decorate($d)), 'filters' => $f + ['kind' => $kind]]);
     }
 
-    public function createDocument(Request $r)
+    public function createDocument(BusinessAccountingQueryRequest $r)
     {
-        $kind = $r->validate(['kind' => 'nullable|in:invoice,quotation,bill,expense,credit_note,purchase_return'])['kind'] ?? 'invoice';
+        $kind = $r->validated('kind') ?? 'invoice';
         $this->docAccess($r, $kind, true);
         $source = null;
         if ($r->filled('source')) {
@@ -221,10 +222,10 @@ class BusinessAccountingController extends Controller
         return back()->with('success', 'Accounting transaction recorded.');
     }
 
-    public function parties(Request $r)
+    public function parties(BusinessAccountingQueryRequest $r)
     {
         Access::check($r->user(), 'read');
-        $kind = $r->validate(['kind' => 'nullable|in:customer,supplier'])['kind'] ?? 'customer';
+        $kind = $r->validated('kind') ?? 'customer';
         if ($kind === 'supplier') {
             Access::check($r->user(), 'costs');
         }
@@ -273,7 +274,7 @@ class BusinessAccountingController extends Controller
         return $this->done('/parties/'.$id, 'Contact saved.');
     }
 
-    public function party(Request $r, int $id)
+    public function party(BusinessAccountingQueryRequest $r, int $id)
     {
         Access::check($r->user(), 'read');
         $party = DB::table('acct_parties')->find($id);
@@ -285,7 +286,7 @@ class BusinessAccountingController extends Controller
         return Inertia::render('Admin/Books/Party', $this->reports->party($party, $this->currency($r)) + ['today' => now()->toDateString()]);
     }
 
-    public function payments(Request $r)
+    public function payments(BusinessAccountingQueryRequest $r)
     {
         Access::check($r->user(), 'read');
         $c = $this->currency($r);
@@ -297,10 +298,10 @@ class BusinessAccountingController extends Controller
         return Inertia::render('Admin/Books/Payments', ['rows' => $q->orderByDesc('p.id')->paginate(20)->withQueryString(), 'currency' => $c, 'today' => now()->toDateString()]);
     }
 
-    public function createPayment(Request $r)
+    public function createPayment(BusinessAccountingQueryRequest $r)
     {
         Access::check($r->user(), 'payments');
-        $kind = $r->validate(['kind' => 'nullable|in:customer_receipt,supplier_payment,customer_refund,supplier_refund,customer_apply,supplier_apply'])['kind'] ?? 'customer_receipt';
+        $kind = $r->validated('kind') ?? 'customer_receipt';
         if (str_ends_with($kind, 'refund')) {
             Access::check($r->user(), 'refunds');
         }
@@ -363,10 +364,10 @@ class BusinessAccountingController extends Controller
         return Inertia::render('Admin/Books/Reports', compact('report', 'ledger', 'account'));
     }
 
-    public function aging(Request $r)
+    public function aging(BusinessAccountingQueryRequest $r)
     {
         Access::check($r->user(), 'read');
-        $kind = $r->validate(['kind' => 'nullable|in:customer,supplier'])['kind'] ?? 'customer';
+        $kind = $r->validated('kind') ?? 'customer';
         if ($kind === 'supplier') {
             Access::check($r->user(), 'costs');
         }
@@ -390,7 +391,7 @@ class BusinessAccountingController extends Controller
         }, 'Ledger-'.$d['currency'].'-'.$d['end'].'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function journals(Request $r)
+    public function journals(BusinessAccountingQueryRequest $r)
     {
         Access::check($r->user(), 'journals');
         $c = $this->currency($r);
@@ -680,7 +681,7 @@ class BusinessAccountingController extends Controller
         return response()->file(Storage::disk('local')->path($path), ['X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function printDocument(Request $r, int $id)
+    public function printDocument(BusinessAccountingQueryRequest $r, int $id)
     {
         $doc = DB::table('acct_documents')->find($id);
         abort_unless($doc, 404);
@@ -688,13 +689,13 @@ class BusinessAccountingController extends Controller
         $data = $this->documents->decorate($doc);
         $data['lines'] = DB::table('acct_document_lines')->where('document_id', $id)->get();
         $snapshot = $doc->snapshot ? json_decode($doc->snapshot, true) : ['company' => (array) DB::table('acct_company')->find(1), 'party' => (array) DB::table('acct_parties')->find($doc->party_id)];
-        $copy = $r->validate(['copy' => 'nullable|in:customer,company'])['copy'] ?? 'customer';
+        $copy = $r->validated('copy') ?? 'customer';
         $this->ledger->audit($r->user()->id, $r->boolean('pdf') ? 'export_pdf' : 'print', 'document', $id, ucfirst($copy).' copy requested');
 
         return $this->output($r, 'accounting.document', ['document' => $data, 'snapshot' => $snapshot, 'copy' => $copy, 'locale' => $r->session()->get('locale', $snapshot['company']['locale'] ?? 'en')], $doc->number);
     }
 
-    public function printStatement(Request $r, int $id)
+    public function printStatement(BusinessAccountingQueryRequest $r, int $id)
     {
         Access::check($r->user(), 'read');
         $party = DB::table('acct_parties')->find($id);

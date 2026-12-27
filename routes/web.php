@@ -38,7 +38,7 @@ foreach (['contact'=>'contact','contact.php'=>'contact','customer/contact_form.p
 Route::middleware('auth')->group(function () {
     Route::get('/admin/dashboard.php',[AccountingController::class,'index']);
     Route::get('/admin/accounting',[AccountingController::class,'index']);
-    Route::get('/admin/accounting/export',[AccountingController::class,'export']);
+    Route::get('/admin/accounting/export',[AccountingController::class,'export'])->name('legacy.accounting.export');
     foreach(['monthly','profit','charts'] as $report) Route::get('/admin/reports/'.$report.'.php',[AccountingController::class,'index']);
     Route::get('/admin/invoices/list.php',[InvoiceController::class,'index']);
     Route::get('/admin/invoices/create.php',[InvoiceController::class,'create']);
@@ -57,13 +57,13 @@ Route::middleware('auth')->group(function () {
     // Old delete URLs no longer remove invoices and their payment history.
     Route::match(['GET','POST'],'/admin/invoices/delete.php',fn () => redirect('/admin/invoices/list.php')->with('success','Open the invoice to cancel it while preserving its history.'));
 });
-Route::get('/studio/accounting',[DesignPreviewController::class,'accounting']);
-Route::get('/studio/overview',[DesignPreviewController::class,'accounting']);
-Route::get('/studio/invoices',[DesignPreviewController::class,'index']);
+Route::get('/studio/accounting',[DesignPreviewController::class,'accounting'])->name('studio.accounting');
+Route::get('/studio/overview',[DesignPreviewController::class,'accounting'])->name('studio.accounting.overview');
+Route::get('/studio/invoices',[DesignPreviewController::class,'index'])->name('studio.invoices');
 Route::get('/studio/invoices/create',[DesignPreviewController::class,'create']);
 Route::get('/studio/invoices/{id}',[DesignPreviewController::class,'show'])->whereNumber('id');
-Route::get('/studio/payments',[DesignPreviewController::class,'finance'])->defaults('kind','payment');
-Route::get('/studio/expenses',[DesignPreviewController::class,'finance'])->defaults('kind','expense');
+Route::get('/studio/payments',[DesignPreviewController::class,'finance'])->defaults('kind','payment')->name('studio.payments');
+Route::get('/studio/expenses',[DesignPreviewController::class,'finance'])->defaults('kind','expense')->name('studio.expenses');
 Route::get('/studio/payments/receive',[DesignPreviewController::class,'entry'])->defaults('kind','receipt');
 Route::get('/studio/payments/supplier',[DesignPreviewController::class,'entry'])->defaults('kind','supplier');
 Route::get('/studio/expenses/create',[DesignPreviewController::class,'entry'])->defaults('kind','expense');

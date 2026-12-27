@@ -9,7 +9,7 @@
 | Eloquent models and relationships | See [ERD](ERD.md) and the model relationship tests. |
 | Controllers and routing | Grouped web routes and named resource routes for banners and visa inquiries. Older URLs remain available. |
 | Reproducible demo | Use the fresh SQLite setup and seeded data in [README](README.md). |
-| Input validation | Laravel Form Requests cover public requests, tracking, modern accounting mutations, the main search forms, and legacy staff submissions. Some older GET filters and API handlers retain their original validation. |
+| Input validation | Laravel Form Requests cover public requests, tracking, modern accounting mutations, accounting and preview filters, and legacy staff submissions. Legacy JSON API and bookmark-style actions still retain their existing handlers. |
 | Responsive UI | Vue/Inertia for the main flows and responsive Blade components for the AI checklist. |
 | Git and AI proof | The [coursework repository](https://github.com/vell94467-tech/london-gate-cmpe410) began with one archive-import commit. The team still needs to provide any original development history, its contribution split, and its own AI review decisions. See [AI log](AI_LOG.md). |
 
