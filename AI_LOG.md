@@ -46,3 +46,12 @@ Add your own review decisions, what each member wrote by hand, and two mistakes 
 | Publish the real-use bonus based on the business homepage. | Rejected | The homepage does not establish deployment or client use of the coursework revision. |
 
 Codex implemented this follow-up. The team should record what it wrote, verified, and accepted or rejected after reviewing the changes.
+
+## Follow-up fixes — 1 January 2027
+
+| Finding | Disposition | Reason |
+| --- | --- | --- |
+| The Visa applications list returned a 500 error on the SQLite demo database. | Accepted | The query used MySQL-only `GROUP_CONCAT` syntax. The service summary is now built in PHP, which works with both databases. Three tests cover the list. |
+| The invoice page was wider than the screen on phones. | Accepted | Columns in the accounting grid can now shrink, so wide tables scroll inside their card. |
+
+Claude Code found and implemented these two fixes at the team's request. The team should review the changes and record its own decision.
