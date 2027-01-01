@@ -17,16 +17,19 @@ $sql = "
         va.notes,
         va.total_price,
         va.created_at,
-        s.company_name AS supplier_name,
-        COALESCE(GROUP_CONCAT(CONCAT(vas.service_name, ' ($', FORMAT(vas.price, 2), ')') ORDER BY vas.id SEPARATOR ', '), '') AS services_selected
+        s.company_name AS supplier_name
     FROM visa_applications va
-    LEFT JOIN visa_application_services vas ON va.id = vas.application_id
     LEFT JOIN suppliers s ON va.supplier_id = s.id
-    GROUP BY va.id, va.customer_name, va.phone_number, va.destination_country, va.travel_date, va.applying_date, va.notes, va.total_price, va.created_at, s.company_name
     ORDER BY va.id DESC
 ";
 
 $applications = $db->query($sql)->fetchAll();
+
+// The services are joined in PHP because MySQL and SQLite use different SQL for this.
+$services = [];
+foreach ($db->query('SELECT application_id, service_name, price FROM visa_application_services ORDER BY id') as $service) {
+    $services[$service['application_id']][] = $service['service_name'] . ' ($' . number_format((float)$service['price'], 2) . ')';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -92,7 +95,7 @@ $applications = $db->query($sql)->fetchAll();
                                             <td><?= lg_sanitize($row['travel_date'] ?? '') ?></td>
                                             <td><?= lg_sanitize($row['applying_date'] ?? '') ?></td>
                                             <td><?= lg_sanitize($row['supplier_name'] ?? 'N/A') ?></td>
-                                            <td><?= lg_sanitize($row['services_selected']) ?></td>
+                                            <td><?= lg_sanitize(implode(', ', $services[$row['id']] ?? [])) ?></td>
                                             <td><?= lg_sanitize($row['notes'] ?? '') ?></td>
                                             <td><?= lg_formatMoney((float)$row['total_price'], 'USD') ?></td>
                                             <td><?= lg_sanitize(date('Y-m-d', strtotime($row['created_at']))) ?></td>
