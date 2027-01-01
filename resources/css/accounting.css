@@ -340,6 +340,10 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
     gap: 22px;
 }
+/* Let wide tables scroll inside their card instead of widening the page on phones. */
+.bk-grid > * {
+    min-width: 0;
+}
 .bk-grid.equal {
     grid-template-columns: 1fr 1fr;
 }
